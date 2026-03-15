@@ -1,0 +1,440 @@
+\documentclass[11pt]{article}
+\usepackage{UF_FRED_paper_style}
+\usepackage{booktabs}
+
+\graphicspath{{../figures/plinear/}{../figures/nlinear/}}
+
+% TITLE:
+\title{Linearity and Beyond in Double Machine Learning}
+
+% AUTHORS:
+\author{Niuniu Zhang\\
+    \href{mailto:niuniu.zhang.phd@anderson.ucla.edu}{\texttt{niuniu.zhang.phd@anderson.ucla.edu}}
+    }
+
+% DATE:
+\date{\today}
+
+\begin{document}
+\singlespacing
+
+{\setstretch{.8}
+\maketitle
+\begin{abstract}
+We study how the choice of first-stage nuisance learner affects double machine learning in the partially linear regression model. In simulations that vary sample size and nuisance-function linearity, learner choice matters little in easy regimes but matters sharply in harder nonlinear ones, where RF-DML and XGB-DML outperform linear baselines in estimating $\theta_0$. We then consider a simple extension for nonlinear treatment effects, approximating $f_0(D)=\sin(D)+0.3D$ with a low-dimensional basis expansion. In a favorable single-scenario experiment, richer bases recover the response curve more accurately and substantially reduce function-level error.\\
+
+\noindent\textbf{Code and data.} \href{https://github.com/niuniu-zhang/STAT201B_Linearity_and_Beyond_in_DML}{\url{https://github.com/niuniu-zhang/STAT201B_Linearity_and_Beyond_in_DML}}.
+\end{abstract}
+}
+
+\section{Introduction}
+
+We study the partially linear regression model (PLR) used in the DML framework of \citet{chernozhukov2018double}: $Y_i = D_i \theta_0 + g_0(X_i) + \varepsilon_i$ and $D_i = m_0(X_i) + \nu_i$, where $m_0(X_i) = E[D_i \mid X_i]$ and $\ell_0(X_i) = E[Y_i \mid X_i]$. The parameter of interest is $\theta_0$. DML estimates the nuisance functions $m_0$ and $\ell_0$ flexibly with machine learning and then regresses the residualized outcome $Y_i - \hat{\ell}(X_i)$ on the residualized treatment $D_i - \hat{m}(X_i)$. We compare this procedure with the naive OLS specification $Y_i \sim D_i + X_i$.
+
+Our first empirical question is how the choice of machine-learning backend affects estimation of $\theta_0$ across simulation regimes that vary sample size and nuisance-function linearity. We therefore begin with a fixed set of PLR designs that stress the nuisance step to different degrees. We then close with a simple extension beyond PLR, replacing the linear treatment effect with a nonlinear response function and evaluating whether a low-dimensional basis expansion can recover it.
+
+\section{Simulation Design}
+
+For the PLR experiment, we set $\theta_0 = 1$ throughout and study a fixed collection of representative designs. The two design knobs are \emph{sample size} and \emph{nuisance-function linearity}. We keep the covariate dimension fixed at $p=100$ so that the comparison isolates misspecification rather than mixing it with a separate dimensionality sweep.
+
+Only the first 20 covariates enter the true nuisance functions. This sparse active support keeps the design lean while still forcing each method to separate signal from 80 irrelevant covariates. We study two sample sizes, $n \in \{1000, 2000\}$, and two linearity settings, $\alpha \in \{0.1, 0.9\}$. Large $\alpha$ makes the nuisance functions mostly linear, so OLS is in a favorable regime; small $\alpha$ makes them mostly nonlinear, so linear nuisance models are stressed. Detailed data-generating equations, covariance construction, and scenario diagnostics are reported in Appendix \ref{app:dgp}.
+
+For the PLR DML step, we use the \texttt{DoubleML} Python package \citep{DoubleML2022} with 2-fold cross-fitting and estimate both nuisance functions with the same learner: lasso \citep{tibshirani1996lasso}, random forest \citep{breiman2001random}, multilayer perceptron (MLP), and XGBoost \citep{chen2016xgboost}. Hyperparameter details are summarized in Appendix \ref{app:learners}. Exact treatment-effect estimates, nuisance-fit diagnostics, and the full residual and calibration figure families are deferred to Appendix \ref{app:theta-results} and Appendix \ref{app:nuisance}.
+
+For the nonlinear extension, we switch to a single favorable design rather than another stress test. We fix $n=2000$, $p=100$, and the mostly linear nuisance regime, and use XGBoost as the only first-stage learner. This second experiment is designed to isolate basis approximation in the treatment effect rather than compound that question with hard nuisance estimation. Appendix \ref{app:extension} gives the full construction.
+
+\section{Results}
+
+Recall that $\theta_0 = 1$ throughout. The hardest regime is the mostly nonlinear smaller-sample design, where nuisance quality matters most and backend differences become visually obvious. Figure \ref{fig:calibration} shows that RF and XGBoost stay much closer to the 45-degree line, whereas lasso and MLP compress the fitted values toward the center and sometimes behave almost like near-constant predictors over parts of the nuisance surface. OLS inherits the same misspecification because, through its FWL representation, it can only partial out $Y$ and $D$ using linear projections on $X$.
+
+This visual ranking lines up with the treatment-effect estimates. In the hardest case, RF-DML and XGB-DML are closest to the target, with $\hat{\theta}=0.800$ and $\hat{\theta}=0.804$, while OLS, lasso-DML, and MLP-DML lie between 0.715 and 0.747. The easy regime moves in the opposite direction: in the mostly linear large-sample design, OLS and lasso-DML are near the truth at 0.999 and 0.991. Appendix \ref{app:theta-results} reports the full table of treatment-effect estimates and the residual-scatter diagnostics that connect these calibration failures directly to the final slope estimate.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{plinear_truth_vs_estimate_n1000_p100_alpha0p1.pdf}
+\caption{Truth-versus-estimate calibration plots in the mostly nonlinear smaller-sample regime. Distance from the 45-degree line reveals where each learner underfits or over-compresses the nuisance functions, which in turn drives the treatment-effect ranking in the text.}
+\label{fig:calibration}
+\end{figure}
+
+\section{Extension: Nonlinear Treatment Effect}
+\label{sec:extension-main}
+
+We also consider a simple extension beyond PLR, replacing the linear effect $D_i\theta_0$ with a nonlinear response $f_0(D_i)$. In our illustration, $f_0(D)=\sin(D)+0.3D$. We approximate $f_0$ with a low-dimensional polynomial basis and apply the same residualization idea to $(Y,Z)$ instead of $(Y,D)$. The target $f_0$ is deliberately chosen outside this basis family, so the exercise tests approximation quality rather than exact specification. Appendix \ref{app:extension} gives the full construction.
+
+To isolate basis approximation rather than nuisance difficulty, we use only the favorable regime: $n=2000$, $p=100$, mostly linear $m_0$ and $g_0$, and XGBoost as the only first-stage learner. We compare three polynomial bases, $Z=(D)$, $Z=(D,D^2,D^3)$, and $Z=(D,D^2,D^3,D^4,D^5)$. We also report an oracle benchmark, defined as the best same-basis projection of the true $f_0(D)$ onto $Z$. Figure \ref{fig:nlinear-main} shows a clear monotone pattern. As the basis becomes richer, the estimated response curve tracks the truth more closely, the fitted values move toward the 45-degree line, and the integrated squared error (ISE)\footnote{We use ISE to summarize the average squared discrepancy between two functions over an evaluation grid: $\mathrm{ISE} = G^{-1}\sum_{g=1}^G \left(\hat f(d_g)-f_0(d_g)\right)^2$.} falls from 0.636 to 0.373 to 0.079. Appendix Table \ref{tab:appendix-extension} reports the full numbers and shows that both the oracle and XGB-DML fits improve as the basis becomes richer. In this fixed easy design, the basis-expansion idea works as intended.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.68\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{nlinear_function_curves.pdf}
+    \caption{Estimated treatment-response curves. Solid lines are the XGB-DML extension and dashed lines are oracle basis fits.}
+\end{subfigure}
+
+\vspace{0.6em}
+
+\begin{subfigure}[t]{0.68\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{nlinear_truth_vs_fit.pdf}
+    \caption{Truth-versus-fit calibration by basis. Richer bases move the fitted values closer to the 45-degree line.}
+\end{subfigure}
+\caption{Nonlinear treatment-effect extension in the fixed favorable regime. The richer polynomial bases deliver visibly tighter approximations to the true response function $f_0(D)=\sin(D)+0.3D$.}
+\label{fig:nlinear-main}
+\end{figure}
+
+{\footnotesize
+\bibliography{references}
+}
+
+\newpage
+\appendix
+
+\section{Simulation Design}
+\label{app:dgp}
+
+We generate the covariates from a Gaussian design with Toeplitz covariance,
+\begin{align}
+X_i &\sim N(0, \Sigma), &
+\Sigma_{jk} &= 0.5^{|j-k|}, \qquad \theta_0 = 1, \qquad \nu_i, \varepsilon_i \stackrel{iid}{\sim} N(0,1). \label{eq:covariance}
+\end{align}
+The nuisance functions mix linear and nonlinear components:
+\begin{align}
+m_0(X_i) &= \alpha m_{\mathrm{lin}}(X_i) + (1-\alpha)m_{\mathrm{nl}}(X_i), \label{eq:mixm} \\
+g_0(X_i) &= \alpha g_{\mathrm{lin}}(X_i) + (1-\alpha)g_{\mathrm{nl}}(X_i). \label{eq:mixg}
+\end{align}
+The linear pieces use the first 20 coordinates with decaying coefficients,
+\begin{align}
+m_{\mathrm{lin}}(X_i) = \sum_{j=1}^{20} \frac{1}{j} X_{ij},\quad
+g_{\mathrm{lin}}(X_i) = \sum_{j=1}^{20} \frac{(-1)^j}{j} X_{ij}, \label{eq:linearparts}
+\end{align}
+while the nonlinear pieces combine centered quadratics, adjacent interactions, and cosine terms:
+\begin{align}
+m_{\mathrm{nl}}(X_i)
+&= \sum_{j=1}^{10} \frac{X_{ij}^2 - 1}{j}
++ \sum_{j=11}^{15} \frac{X_{ij} X_{i,j+1}}{j}
++ \sum_{j=16}^{20} \frac{\cos(X_{ij}) - e^{-1/2}}{j}, \label{eq:mnonlinear} \\
+g_{\mathrm{nl}}(X_i)
+&= \sum_{j=1}^{10} \frac{(-1)^j (X_{ij}^2 - 1)}{j}
++ \sum_{j=11}^{15} \frac{(-1)^j X_{ij} X_{i,j+1}}{j}
++ \sum_{j=16}^{20} \frac{(-1)^j \left( \cos(1.5X_{ij}) - e^{-1.125} \right)}{j}. \label{eq:gnonlinear}
+\end{align}
+
+Moreover, to sanity check the linearity knob governed by $\alpha$, we regress the true nuisance functions on the raw covariates, $m_0(X) \sim X$ and $\ell_0(X) \sim X$, and report the resulting $R^2$. Table \ref{tab:design} confirms that larger $\alpha$ produces higher linear $R^2$, as intended.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+Regime & $n$ & $\alpha$ & $R^2(m_0 \sim X)$ & $R^2(\ell_0 \sim X)$ \\
+\midrule
+Mostly nonlinear, smaller sample & 1000 & 0.1 & 0.148 & 0.133 \\
+Mostly linear, smaller sample & 1000 & 0.9 & 0.985 & 0.984 \\
+Mostly nonlinear, larger sample & 2000 & 0.1 & 0.066 & 0.058 \\
+Mostly linear, larger sample & 2000 & 0.9 & 0.985 & 0.983 \\
+\bottomrule
+\end{tabular}
+\caption{Scenario diagnostics showing how strongly nuisance linearity changes across the four designs.}
+\label{tab:design}
+\end{table}
+
+The nonlinear-treatment extension uses the same Toeplitz covariate design, but fixes the favorable regime $n=2000$, $p=100$, and $\alpha=0.9$. There, we replace $D\theta_0$ with $f_0(D)=\sin(D)+0.3D$ and use XGBoost as the only first-stage learner. This auxiliary design is not meant to stress the method; it isolates how the basis choice alone affects approximation quality.
+
+\section{Learner Configuration}
+\label{app:learners}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{lp{0.22\linewidth}p{0.48\linewidth}}
+\toprule
+Estimator & First-stage task(s) & Key configuration \\
+\midrule
+OLS baseline & Direct regression of $Y$ on $(D, X)$ & \texttt{LinearRegression}; HC1 robust standard error for the coefficient on $D$. \\
+Lasso-DML & $\hat{m}(X)$ and $\hat{\ell}(X)$ & Standardized features and \texttt{LassoCV} with 3-fold internal CV and \texttt{max\_iter=5000}. \\
+RF-DML & $\hat{m}(X)$ and $\hat{\ell}(X)$ & \texttt{RandomForestRegressor} with 200 trees and \texttt{min\_samples\_leaf=5}. \\
+MLP-DML & $\hat{m}(X)$ and $\hat{\ell}(X)$ & Standardized features and \texttt{MLPRegressor} with hidden layers $(64,64)$, \texttt{tanh} activation, \texttt{max\_iter=1000}, and early stopping. \\
+XGB-DML & $\hat{m}(X)$ and $\hat{\ell}(X)$ & \texttt{XGBRegressor} with 300 trees, learning rate 0.05, depth 6, subsampling 0.8, column sampling 0.8, and histogram tree construction on GPU. \\
+\bottomrule
+\end{tabular}
+\caption{Estimator settings used in the fixed-design comparison.}
+\label{tab:appendix-learners}
+\end{table}
+
+All PLR DML estimates are implemented with the \texttt{DoubleML} Python package \citep{DoubleML2022}. The nonlinear extension uses the same XGBoost hyperparameters, but the final basis-residual regression is implemented manually because the transformed treatment $Z$ is vector-valued. The only substantive first-stage change is that prediction for $r_0(X)=E[Z\mid X]$ becomes multi-output, so the same XGBoost regressor is applied coordinate-wise to the vector-valued basis treatment.
+
+\section{Treatment Effect Estimates}
+\label{app:theta-results}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+Method & \shortstack{Mostly linear \\ $\alpha = 0.9$, $n = 1000$} & \shortstack{Mostly linear \\ $\alpha = 0.9$, $n = 2000$} & \shortstack{Mostly nonlinear \\ $\alpha = 0.1$, $n = 1000$} & \shortstack{Mostly nonlinear \\ $\alpha = 0.1$, $n = 2000$} \\
+\midrule
+OLS baseline & 0.943 (0.032) & 0.999 (0.025) & 0.747 (0.030) & 0.679 (0.025) \\
+Lasso-DML & 0.943 (0.031) & 0.991 (0.023) & 0.715 (0.032) & 0.675 (0.025) \\
+RF-DML & 0.832 (0.031) & 0.905 (0.022) & 0.800 (0.034) & 0.792 (0.026) \\
+XGB-DML & 0.844 (0.033) & 0.899 (0.024) & 0.804 (0.035) & 0.829 (0.031) \\
+MLP-DML & 0.829 (0.030) & 0.911 (0.023) & 0.745 (0.031) & 0.688 (0.025) \\
+\bottomrule
+\end{tabular}
+\caption{Treatment effect estimates across the four illustrative scenarios. Entries report $\hat{\theta}$ with the estimated standard error in parentheses; the true value is $\theta_0 = 1$.}
+\label{tab:theta-app}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{plinear_residual_scatter_n1000_p100_alpha0p9.pdf}
+\caption{Residual-scatter diagnostics in the mostly linear smaller-sample regime. These plots are the direct $\hat{\theta}$ counterpart to the calibration figures: once the nuisance fits improve, the residual relationship becomes cleaner and the estimated slope moves closer to $\theta_0=1$.}
+\label{fig:appendix-residuals-lin-small}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{plinear_residual_scatter_n2000_p100_alpha0p9.pdf}
+\caption{Residual-scatter diagnostics in the mostly linear larger-sample regime.}
+\label{fig:appendix-residuals-lin-large}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{plinear_residual_scatter_n1000_p100_alpha0p1.pdf}
+\caption{Residual-scatter diagnostics in the mostly nonlinear smaller-sample regime.}
+\label{fig:appendix-residuals-nlin-small}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{plinear_residual_scatter_n2000_p100_alpha0p1.pdf}
+\caption{Residual-scatter diagnostics in the mostly nonlinear larger-sample regime.}
+\label{fig:appendix-residuals-nlin-large}
+\end{figure}
+
+\section{Supplementary Nuisance Fit Results}
+\label{app:nuisance}
+
+For completeness, we also include an OLS linear-projection baseline in this table. These OLS nuisance diagnostics come from the separate regressions $D \sim X$ and $Y \sim X$, which are the nuisance-style projections underlying the FWL representation of the naive OLS baseline $Y \sim D + X$.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Regime & Method & $n$ & $\alpha$ & $m$ MSE & $\ell$ MSE & $m$ MAE & $\ell$ MAE \\
+\midrule
+Mostly linear & OLS & 1000 & 0.9 & 0.147 & 0.229 & 0.301 & 0.388 \\
+Mostly linear & Lasso-DML & 1000 & 0.9 & 0.108 & 0.154 & 0.252 & 0.297 \\
+Mostly linear & RF-DML & 1000 & 0.9 & 0.380 & 0.361 & 0.481 & 0.473 \\
+Mostly linear & XGB-DML & 1000 & 0.9 & 0.285 & 0.434 & 0.417 & 0.517 \\
+Mostly linear & MLP-DML & 1000 & 0.9 & 0.464 & 0.583 & 0.550 & 0.605 \\
+\midrule
+Mostly linear & OLS & 2000 & 0.9 & 0.084 & 0.114 & 0.226 & 0.269 \\
+Mostly linear & Lasso-DML & 2000 & 0.9 & 0.079 & 0.086 & 0.218 & 0.225 \\
+Mostly linear & RF-DML & 2000 & 0.9 & 0.343 & 0.293 & 0.457 & 0.417 \\
+Mostly linear & XGB-DML & 2000 & 0.9 & 0.256 & 0.290 & 0.390 & 0.416 \\
+Mostly linear & MLP-DML & 2000 & 0.9 & 0.341 & 0.382 & 0.459 & 0.494 \\
+\midrule
+Mostly nonlinear & OLS & 1000 & 0.1 & 2.925 & 2.368 & 1.267 & 1.131 \\
+Mostly nonlinear & Lasso-DML & 1000 & 0.1 & 3.320 & 2.413 & 1.327 & 1.126 \\
+Mostly nonlinear & RF-DML & 1000 & 0.1 & 1.044 & 0.822 & 0.702 & 0.639 \\
+Mostly nonlinear & XGB-DML & 1000 & 0.1 & 0.911 & 0.849 & 0.656 & 0.660 \\
+Mostly nonlinear & MLP-DML & 1000 & 0.1 & 3.669 & 2.792 & 1.393 & 1.224 \\
+\midrule
+Mostly nonlinear & OLS & 2000 & 0.1 & 3.415 & 2.559 & 1.339 & 1.194 \\
+Mostly nonlinear & Lasso-DML & 2000 & 0.1 & 3.622 & 2.644 & 1.373 & 1.204 \\
+Mostly nonlinear & RF-DML & 2000 & 0.1 & 0.791 & 0.720 & 0.615 & 0.595 \\
+Mostly nonlinear & XGB-DML & 2000 & 0.1 & 0.680 & 0.716 & 0.546 & 0.584 \\
+Mostly nonlinear & MLP-DML & 2000 & 0.1 & 3.901 & 2.886 & 1.388 & 1.220 \\
+\bottomrule
+\end{tabular}
+\caption{Supplementary nuisance-fit diagnostics computed from the saved predictions. OLS rows correspond to separate linear projections $D \sim X$ and $Y \sim X$ rather than to the \texttt{DoubleML} nuisance step.}
+\label{tab:appendix-nuisance}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{plinear_nuisance_overlay_n1000_p100_alpha0p9.pdf}
+\caption{Binned nuisance overlays in the mostly linear smaller-sample regime. These figures are the visual counterpart to the nuisance-error table above.}
+\label{fig:appendix-overlays-lin-small}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{plinear_nuisance_overlay_n2000_p100_alpha0p9.pdf}
+\caption{Binned nuisance overlays in the mostly linear larger-sample regime.}
+\label{fig:appendix-overlays-lin-large}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{plinear_nuisance_overlay_n1000_p100_alpha0p1.pdf}
+\caption{Binned nuisance overlays in the mostly nonlinear smaller-sample regime.}
+\label{fig:appendix-overlays-nlin-small}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{plinear_nuisance_overlay_n2000_p100_alpha0p1.pdf}
+\caption{Binned nuisance overlays in the mostly nonlinear larger-sample regime.}
+\label{fig:appendix-overlays-nlin-large}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{plinear_truth_vs_estimate_n1000_p100_alpha0p9.pdf}
+\caption{Truth-versus-estimate calibration in the mostly linear smaller-sample regime. Distance from the 45-degree line reveals where each learner underfits or over-compresses the nuisance functions.}
+\label{fig:appendix-calibration-lin-small}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{plinear_truth_vs_estimate_n2000_p100_alpha0p9.pdf}
+\caption{Truth-versus-estimate calibration in the mostly linear larger-sample regime.}
+\label{fig:appendix-calibration-lin-large}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{plinear_truth_vs_estimate_n1000_p100_alpha0p1.pdf}
+\caption{Truth-versus-estimate calibration in the mostly nonlinear smaller-sample regime.}
+\label{fig:appendix-calibration-nlin-small}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{plinear_truth_vs_estimate_n2000_p100_alpha0p1.pdf}
+\caption{Truth-versus-estimate calibration in the mostly nonlinear larger-sample regime.}
+\label{fig:appendix-calibration-nlin-large}
+\end{figure}
+
+
+\section{Extension to Generic Treatment Effect Function}
+\label{app:extension}
+
+We consider a simple extension of DML beyond the PLR model. Specifically, we drop the linear treatment effect assumption $f_0(D) = D \theta_0$. We instead consider the modified setting
+\begin{align}
+    Y = f_0(D) + g_0(X) + \varepsilon, &\quad E\inbrak{\varepsilon \mid X, D} = 0,\\
+    D = m_0(X) + \nu, &\quad E[\nu \mid X] = 0
+\end{align}
+where $f_0(D)$ may be nonlinear.
+
+Under mild regularity conditions, the treatment response function $f_0(D)$ can be approximated by a finite set of basis functions. For example, if $f_0$ is continuous on a compact interval containing the support of $D$, classical approximation results (e.g. Stone-Weierstrass) imply that it can be approximated arbitrarily well by finite polynomial expansions. Alternatively, Fourier bases provide another flexible approximation class for square-integrable $f_0$.
+
+Intuitively, these bases provide flexible building blocks capable of capturing a wide range of smooth nonlinear patterns. Motivated by this idea, we approximate the treatment response function using a finite basis expansion
+\begin{align}
+    f_0(D) \approx \sum_{k=1}^K \beta_k \phi_k(D)
+\end{align}
+
+Define the transformed treatment vector
+\begin{align}
+    Z =
+    \begin{pmatrix}
+        \phi_1(D) \\
+        \vdots \\
+        \phi_K(D)
+    \end{pmatrix} \implies f_0(D) \approx Z^\top \beta, 
+\end{align}
+and the model becomes
+\begin{align}
+    Y \approx Z^\top \beta + g_0(X) + \varepsilon
+\end{align}
+
+Because the model remains linear in the transformed treatment vector $Z$, the standard DML procedure can still be applied by treating $Z$ as the treatment variables and orthogonalizing them with respect to $X$. The key restriction is that the number of basis terms $K$ remains fixed and finite, so that the target parameter $\beta$ stays low-dimensional. This preserves the setting considered in the original DML framework, where inference is developed for a finite-dimensional target parameter.
+
+Define the nuisance functions
+\begin{align}
+    \ell_0(X) &= E[Y \mid X] = E[f_0(D) \mid X] + g_0(X)\\
+    r_0(X) &= E[Z \mid X] = E_X\inbrak{\begin{pmatrix}
+        \phi_1(D) \\
+        \vdots \\
+        \phi_K(D)
+    \end{pmatrix}}
+\end{align}
+where $r_0(X) = (r_{01}(X), \dots, r_{0K}(X))^\top$ and $r_{0k}(X) = E[\phi_k(D) \mid X]$ for all $k\leq K$. The estimation proceeds as follows:
+
+\begin{enumerate}
+\item \textbf{Nuisance estimation.}  
+Estimate the nuisance functions $\ell_0(X)$ and $r_{0k}(X)$ using flexible machine learning methods, obtaining $\hat \ell(X)$ and $\hat r_k(X)$.
+
+\item \textbf{Residualization.}  
+Construct residualized variables
+\begin{align}
+    \tilde Y_i &= Y_i - \hat \ell(X_i), \\
+    \tilde Z_{ik} &= \phi_k(D_i) - \hat r_k(X_i), \qquad k = 1,\dots,K.
+\end{align}
+Equivalently, letting $Z_i=(\phi_1(D_i),\dots,\phi_K(D_i))$ and $\hat r(X_i)=(\hat r_1(X_i),\dots,\hat r_K(X_i))$,
+\begin{align}
+    \tilde Z_i = Z_i - \hat r(X_i).
+\end{align}
+
+\item \textbf{Final regression.}  
+Estimate $\beta$ by regressing the residualized outcome on the residualized treatment features:
+\begin{align}
+    \hat \beta
+    =
+    \arg\min_{\beta \in \mathbb{R}^K}
+    \sum_{i=1}^n
+    \inparen{\tilde Y_i - \tilde Z_i^\top \beta}^2.
+\end{align}
+\end{enumerate}
+
+The estimated treatment response function is then given by
+\begin{align}
+    \hat f(D) = \sum_{k=1}^K \hat \beta_k \phi_k(D).
+\end{align}
+
+Hence, instead of estimating a single scalar treatment effect $\theta_0$, the extension estimates the entire treatment-response curve through the coefficient vector $\hat \beta$. Naturally, the performance of this approach depends on how well the chosen finite basis approximates the true function $f_0$; if the approximation is poor, some specification bias may remain.
+
+Now, we formally illustrate the approximation error. Let $u(D)$ be the approximation error of $f_0(D)$, such that
+\begin{align}
+    f_0(D) \approx Z^\top \beta,\quad f_0(D) = Z^\top \beta + u(D)
+\end{align}
+Then, the model becomes
+\begin{align}
+    Y = Z^\top \beta + g_0(X) + u(D) + \varepsilon
+\end{align}
+The nuisance functions take the form
+\begin{align}
+    \ell_0(X) = E[Y\mid X] 
+    &= E\inbrak{Z^\top \beta \mid X} + g_0(X) + E\inbrak{u(D)\mid X}\\
+    &= r_0(X)^\top \beta + g_0(X) + E\inbrak{u(D)\mid X}\\
+    r_0(X) &= E[Z\mid X]
+\end{align}
+
+Residualization yields
+\begin{align}
+    \tilde{Y} 
+    &= Y - \ell_0(X) \\
+    &= \inparen{Z^\top \beta + g_0(X) + u(D) + \varepsilon} - \inparen{r_0(X)^\top \beta + g_0(X) + E\inbrak{u(D)\mid X}} \\
+    &= \inparen{Z - r_0(X)}^\top \beta + u(D) - E\inbrak{u(D)\mid X} + \varepsilon \\
+    \tilde{Z} 
+    &= Z - r_0(X)
+\end{align}
+Combining the two, we obtain
+\begin{align}
+    \tilde{Y} = \tilde{Z}^\top \beta + \varepsilon + \underbrace{\inparen{u(D) - E\inbrak{u(D)\mid X}}}_{\text{approximation error}}
+\end{align}
+As the basis richness increases, i.e., $|Z| = K \uparrow$, the approximation error decays to zero. 
+
+We evaluate this construction in the fixed favorable regime introduced in Section \ref{sec:extension-main}, so the empirical comparison isolates basis richness rather than difficult nuisance learning.
+Table~\ref{tab:appendix-extension} illustrates this pattern numerically: richer bases lower both observed-point error and grid-based ISE, while the oracle benchmark clarifies the remaining same-basis gap.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+Basis & XGB $f$ MSE & Oracle $f$ MSE & XGB ISE & Oracle ISE \\
+\midrule
+$Z=(D)$ & 0.414 & 0.414 & 0.636 & 0.658 \\
+$Z=(D,D^2,D^3)$ & 0.265 & 0.200 & 0.373 & 0.282 \\
+$Z=(D,D^2,D^3,D^4,D^5)$ & 0.086 & 0.022 & 0.079 & 0.032 \\
+\bottomrule
+\end{tabular}
+\caption{Basis-level function errors for the nonlinear extension. Richer polynomial bases reduce approximation error for both the XGB-DML estimator and the same-basis oracle benchmark.}
+\label{tab:appendix-extension}
+\end{table}
+
+\end{document}

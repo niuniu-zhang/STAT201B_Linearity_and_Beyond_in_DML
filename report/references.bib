@@ -1,0 +1,64 @@
+@article{breiman2001random,
+  author = {Breiman, Leo},
+  title = {Random Forests},
+  journal = {Machine Learning},
+  year = {2001},
+  volume = {45},
+  pages = {5--32},
+  doi = {10.1023/A:1010933404324}
+}
+
+@article{chernozhukov2018double,
+  author = {Chernozhukov, Victor and Chetverikov, Denis and Demirer, Mert and Duflo, Esther and Hansen, Christian and Newey, Whitney and Robins, James},
+  title = {Double/debiased machine learning for treatment and structural parameters},
+  journal = {The Econometrics Journal},
+  volume = {21},
+  number = {1},
+  pages = {C1-C68},
+  year = {2018},
+  month = {01},
+  abstract = {We revisit the classic semi‐parametric problem of inference on a low‐dimensional parameter θ0 in the presence of high‐dimensional nuisance parameters η0. We depart from the classical setting by allowing for η0 to be so high‐dimensional that the traditional assumptions (e.g. Donsker properties) that limit complexity of the parameter space for this object break down. To estimate η0, we consider the use of statistical or machine learning (ML) methods, which are particularly well suited to estimation in modern, very high‐dimensional cases. ML methods perform well by employing regularization to reduce variance and trading off regularization bias with overfitting in practice. However, both regularization bias and overfitting in estimating η0 cause a heavy bias in estimators of θ0 that are obtained by naively plugging ML estimators of η0 into estimating equations for θ0. This bias results in the naive estimator failing to be N−1/2 consistent, where N is the sample size. We show that the impact of regularization bias and overfitting on estimation of the parameter of interest θ0 can be removed by using two simple, yet critical, ingredients: (1) using Neyman‐orthogonal moments/scores that have reduced sensitivity with respect to nuisance parameters to estimate θ0; (2) making use of cross‐fitting, which provides an efficient form of data‐splitting. We call the resulting set of methods double or debiased ML (DML). We verify that DML delivers point estimators that concentrate in an N−1/2‐neighbourhood of the true parameter values and are approximately unbiased and normally distributed, which allows construction of valid confidence statements. The generic statistical theory of DML is elementary and simultaneously relies on only weak theoretical requirements, which will admit the use of a broad array of modern ML methods for estimating the nuisance parameters, such as random forests, lasso, ridge, deep neural nets, boosted trees, and various hybrids and ensembles of these methods. We illustrate the general theory by applying it to provide theoretical properties of the following: DML applied to learn the main regression parameter in a partially linear regression model; DML applied to learn the coefficient on an endogenous variable in a partially linear instrumental variables model; DML applied to learn the average treatment effect and the average treatment effect on the treated under unconfoundedness; DML applied to learn the local average treatment effect in an instrumental variables setting. In addition to these theoretical applications, we also illustrate the use of DML in three empirical examples.},
+  issn = {1368-4221},
+  doi = {10.1111/ectj.12097},
+  url = {https://doi.org/10.1111/ectj.12097},
+  eprint = {https://academic.oup.com/ectj/article-pdf/21/1/C1/27684918/ectj00c1.pdf},
+}
+
+@article{DoubleML2022,
+      title   = {{DoubleML} -- {A}n Object-Oriented Implementation of Double Machine Learning in {P}ython},
+      author  = {Philipp Bach and Victor Chernozhukov and Malte S. Kurz and Martin Spindler},
+      journal = {Journal of Machine Learning Research},
+      year    = {2022},
+      volume  = {23},
+      number  = {53},
+      pages   = {1--6},
+      url     = {http://jmlr.org/papers/v23/21-0862.html}
+}
+
+@inproceedings{chen2016xgboost,
+  series={KDD ’16},
+   title={XGBoost: A Scalable Tree Boosting System},
+   url={http://dx.doi.org/10.1145/2939672.2939785},
+   DOI={10.1145/2939672.2939785},
+   booktitle={Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining},
+   publisher={ACM},
+   author={Chen, Tianqi and Guestrin, Carlos},
+   year={2016},
+   month=aug, pages={785–794},
+   collection={KDD ’16} 
+}
+
+@article{tibshirani1996lasso,
+ ISSN = {00359246},
+ URL = {http://www.jstor.org/stable/2346178},
+ abstract = {We propose a new method for estimation in linear models. The `lasso' minimizes the residual sum of squares subject to the sum of the absolute value of the coefficients being less than a constant. Because of the nature of this constraint it tends to produce some coefficients that are exactly 0 and hence gives interpretable models. Our simulation studies suggest that the lasso enjoys some of the favourable properties of both subset selection and ridge regression. It produces interpretable models like subset selection and exhibits the stability of ridge regression. There is also an interesting relationship with recent work in adaptive function estimation by Donoho and Johnstone. The lasso idea is quite general and can be applied in a variety of statistical models: extensions to generalized regression models and tree-based models are briefly described.},
+ author = {Robert Tibshirani},
+ journal = {Journal of the Royal Statistical Society. Series B (Methodological)},
+ number = {1},
+ pages = {267--288},
+ publisher = {[Royal Statistical Society, Oxford University Press]},
+ title = {Regression Shrinkage and Selection via the Lasso},
+ urldate = {2026-03-15},
+ volume = {58},
+ year = {1996}
+}

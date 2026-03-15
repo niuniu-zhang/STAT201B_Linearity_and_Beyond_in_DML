@@ -1,2 +1,6 @@
 scripts/__pycache__
-report
+report/*
+!report/*.pdf
+!report/*.tex
+!report/*.sty
+!report/*.bib

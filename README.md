@@ -7,6 +7,8 @@ This repository studies two related questions in double machine learning (DML):
 1. How sensitive PLR-DML is to the choice of nuisance-learning backend across linear and nonlinear nuisance regimes.
 2. How a simple basis-expansion extension can move DML beyond the standard linear treatment effect.
 
+The companion paper source and compiled PDF live in [`report/`](./report).
+
 ## Repository Structure
 
 The main workflow lives in [`scripts/`](./scripts).
