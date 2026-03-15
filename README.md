@@ -41,7 +41,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-If you prefer [`uv`](`uv`), the superior choice, the same setup can be done with:
+If you prefer [`uv`](https://docs.astral.sh/uv/), the superior choice, the same setup can be done with:
 
 ```bash
 uv venv
